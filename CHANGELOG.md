@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (2026-12-25)
+
+### Fixed
+
+- Release on Windows when only line endings differ
+
 ## 0.1.0 (2026-12-25)
 
 ### Added
