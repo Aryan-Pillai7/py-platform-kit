@@ -8,13 +8,13 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: pipx install uv==0.11.32
       - run: uv run --frozen --group service python service.py --once
   image:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -t {{name}} .
       - run: docker save -o image.tar {{name}}
       - name: Stop on critical vulnerabilities

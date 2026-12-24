@@ -10,7 +10,7 @@ jobs:
       matrix: {os: [ubuntu-24.04, windows-latest]}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: pipx install uv==0.11.32
       - run: uv run --frozen ruff check .
       - run: uv run --frozen ruff format --check .
@@ -18,7 +18,7 @@ jobs:
   image:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: pipx install uv==0.11.32
       - run: scripts/check_image.sh
   release:
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions: {contents: write}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: pipx install uv==0.11.32
       - run: test "v$(uv version --short)" = "$GITHUB_REF_NAME"
       - run: uv build --wheel --clear
