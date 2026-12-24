@@ -16,6 +16,7 @@ class SettingsError(Exception):
     pass
 
 
+# Base settings of every service. Subclass it to add your own; each field is read from APP_<NAME>.
 class ServiceSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix=PREFIX, extra="forbid", env_file_encoding="utf-8")
 
@@ -55,6 +56,7 @@ class ServiceSettings(BaseSettings):
 S = TypeVar("S", bound=ServiceSettings)
 
 
+# Entry point for settings: picks the file for APP_ENV, applies overrides, and reports every problem at once.
 def load(settings: type[S], env: str | None = None, config_dir: str | Path = "config") -> S:
     env = env or os.environ.get(PREFIX + "ENV", "dev")
     if env not in get_args(Environment):

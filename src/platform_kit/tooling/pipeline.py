@@ -16,6 +16,7 @@ from .run import ToolError
 KNOWN = {"script", "displayName", "env", "publish", "download", "artifact", "task", "inputs"}
 
 
+# Runs stages in order and stops at the first failure. Publishing goes to the local feed.
 def run_pipeline(file, ref="refs/heads/main", skip=(), say=print):
     import yaml
 

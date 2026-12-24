@@ -16,6 +16,7 @@ class Stopping(BaseException):
     """Raised inside a waiting retry when the service stops."""
 
 
+# Five-field cron schedule. next() gives the first matching minute after a moment.
 class Cron:
     RANGES = ((0, 59), (0, 23), (1, 31), (1, 12), (0, 7))
 
@@ -63,6 +64,7 @@ class Cron:
         raise ValueError("Cron schedule never runs")
 
 
+# One function with its schedule, retry rules and the result of its last run.
 class Job:
     def __init__(self, function, every=None, cron=None, attempts=3, base=1.0, timeout=None):
         if (every is None) == (cron is None):
@@ -83,6 +85,7 @@ class Job:
         return self.every
 
 
+# Runs the jobs. Each run is one trace, holding every retry.
 class Scheduler:
     def __init__(self, tracer, alerter):
         self.tracer, self.alerter = tracer, alerter
@@ -94,6 +97,7 @@ class Scheduler:
             raise ValueError(f"There is already a job named {job.name}")
         self.jobs[job.name] = job
 
+    # The heart of a run: trace it, retry it, record the result, and alert only when the result changes.
     def run_once(self, job):
         tries = 0
 

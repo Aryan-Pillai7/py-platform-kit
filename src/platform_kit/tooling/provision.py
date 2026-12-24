@@ -12,6 +12,7 @@ from .run import ToolError, run
 TOKEN = "developer.token"  # noqa: S105
 
 
+# Reads environment.toml and refuses access rules that are too wide.
 def read_access(project):
     file = Path(project) / "environment.toml"
     if not file.is_file():
@@ -33,6 +34,7 @@ def read_access(project):
     return data
 
 
+# Installs from the lockfile, writes a read-only feed token and returns a summary with the fingerprint.
 def provision(project="."):
     project = Path(project).resolve()
     data = read_access(project)

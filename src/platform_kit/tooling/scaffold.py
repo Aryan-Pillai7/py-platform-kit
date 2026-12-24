@@ -22,6 +22,7 @@ SERVICE_CHECK = "uv run --frozen pytest -q"
 ADOPT_CHECK = "uv run --frozen --group service python service.py --once"
 
 
+# Creates a complete service. Used by pykit new.
 def new(name, parent="."):
     if not NAME.fullmatch(name):
         raise ToolError("Use lowercase letters, digits and single dashes for the name, such as price-alerts")
@@ -44,6 +45,7 @@ def new(name, parent="."):
     return target
 
 
+# Adds the kit to a project that already exists, keeping its files. Used by pykit adopt.
 def adopt(project, command, schedule="0 * * * *"):
     project = Path(project).resolve()
     if not project.is_dir():

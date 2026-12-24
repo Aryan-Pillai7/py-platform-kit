@@ -7,6 +7,7 @@ import threading
 from .run import ToolError
 
 
+# Entry point of pykit. Each command loads only the module it needs.
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="pykit", description="Start, set up and release Python services.")
     commands = parser.add_subparsers(dest="command", required=True)

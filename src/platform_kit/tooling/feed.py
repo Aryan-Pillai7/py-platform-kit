@@ -19,6 +19,7 @@ FILE = re.compile(
 LIMIT = 100 * 1024 * 1024
 
 
+# Packages and hashed tokens on disk, served over HTTP while serve() is active.
 class Feed:
     def __init__(self, root):
         self.root = Path(root)
@@ -91,6 +92,7 @@ def _form(content_type, body):
     return fields
 
 
+# The HTTP side: a package index to install from, and an upload address to publish to.
 def _handler(feed):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):

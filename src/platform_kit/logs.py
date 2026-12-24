@@ -17,6 +17,7 @@ def get_logger(name: str) -> logging.Logger:
     return logging.getLogger(name)
 
 
+# Called once by Service: sends all logs, including those of other libraries, through one format.
 def configure(service: str, env: str, level: str = "INFO", style: str = "json") -> None:
     handler = logging.StreamHandler(sys.stderr)
     handler.setFormatter(Formatter(service, env, style))
@@ -54,6 +55,7 @@ class Formatter(logging.Formatter):
         return f"{line}\n{error}" if error else line
 
 
+# Replaces values whose names look like secrets, also inside nested data.
 def mask(key, value):
     if SECRET.search(str(key)):
         return "***"

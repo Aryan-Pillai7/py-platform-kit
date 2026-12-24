@@ -53,6 +53,7 @@ def _next(current, changes):
     return f"{major}.{minor}.{patch + 1}"
 
 
+# Writes the changelog and version, commits them and adds the tag. Pushing is left to the user.
 def release(project="."):
     project = Path(project).resolve()
     if run("git", "status", "--porcelain", cwd=project):

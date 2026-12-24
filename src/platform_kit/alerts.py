@@ -9,6 +9,7 @@ from .retry import retry
 log = get_logger(__name__)
 
 
+# One per service. Without a webhook, alerts go to the error log instead.
 class Alerter:
     def __init__(self, service, env, webhook=None):
         self.service, self.env, self.webhook = service, env, webhook

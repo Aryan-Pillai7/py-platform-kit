@@ -15,6 +15,7 @@ from .jobs import Job, Scheduler
 log = logs.get_logger(__name__)
 
 
+# What a service creates: give it settings, register jobs with @service.job, then call main().
 class Service:
     def __init__(self, settings: ServiceSettings):
         self.settings = settings
@@ -48,6 +49,7 @@ class Service:
         self.tracing.shutdown()
         return all(results)
 
+    # Runs until stopped by Ctrl+C or SIGTERM, then lets running jobs finish and sends the last traces.
     def run(self, stop: threading.Event | None = None):
         stop = stop or threading.Event()
         if threading.current_thread() is threading.main_thread():

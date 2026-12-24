@@ -12,6 +12,7 @@ from .logs import get_logger
 log = get_logger(__name__)
 
 
+# Used by jobs and alerts, and directly by services for calls that can fail for a moment.
 def retry(attempts=3, base=0.5, max_delay=30.0, on=(Exception,), timeout=None, sleep=time.sleep):
     """Retry on the given errors. `timeout` limits the total time in seconds, counting the waits."""
     if attempts < 1:

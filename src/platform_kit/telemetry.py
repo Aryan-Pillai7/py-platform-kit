@@ -7,6 +7,7 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter, SimpleSpanProcessor
 
 
+# Called once by Service: chooses where traces go.
 def configure(service: str, env: str, exporter: str, endpoint: str | None = None) -> TracerProvider:
     provider = TracerProvider(
         resource=Resource.create({"service.name": service, "deployment.environment.name": env})
