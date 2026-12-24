@@ -1,13 +1,24 @@
+<div align="center">
+
 # py-platform-kit
 
-**One command to start a Python service with logging, settings, retries, tracing, scheduled jobs, CI and a container image.**
+**From an empty folder to a running, tested Python service in one command.**
 
-> [!NOTE]
-> Nothing here needs a cloud account. The Azure DevOps pipelines are complete but have not run on Azure: `pykit pipeline` runs them on your computer, with a local stand-in for the Azure Artifacts feed.
+Logging, settings, retries, tracing, scheduled jobs, CI and a hardened container image, built in from the first commit.
+
+[![ci](https://github.com/Aryan-Pillai7/py-platform-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/Aryan-Pillai7/py-platform-kit/actions/workflows/ci.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11+-3776AB?logo=python&logoColor=white)
+![uv](https://img.shields.io/badge/packaged%20with-uv-DE5FE9?logo=uv&logoColor=white)
+![OpenTelemetry](https://img.shields.io/badge/traces-OpenTelemetry-425CC7?logo=opentelemetry&logoColor=white)
+![Trivy](https://img.shields.io/badge/scanned%20by-Trivy-1904DA)
+
+[Quick start](#quick-start) · [Architecture](#architecture) · [Commands](#commands) · [Guide](docs/GUIDE.md)
+
+</div>
 
 ## Quick start
 
-Needs [uv](https://docs.astral.sh/uv/) and Git.
+Needs [uv](https://docs.astral.sh/uv/) and Git. No cloud account.
 
 ```bash
 git clone https://github.com/Aryan-Pillai7/py-platform-kit
@@ -24,7 +35,7 @@ uv run price-alerts --once
 span job greet UNSET 0.7ms trace=abc58e90d115394ed487fb6bd1983d66
 ```
 
-The new service already has tests, a lockfile, settings for three environments, an Azure pipeline, a GitHub workflow and a Dockerfile. A job is a function:
+Then write jobs. Everything around them is done:
 
 ```python
 @service.job(cron="0 6 * * 1-5", attempts=3)
@@ -32,43 +43,112 @@ def daily_report():
     log.info("Report written", extra={"rows": 42})
 ```
 
-It is retried when it fails, traced, listed at `/healthz`, and sends one alert when it breaks and one when it recovers.
+## What every service gets
+
+| | |
+|---|---|
+| **Scheduled jobs** | Interval or cron, with retries, one alert on failure and one on recovery |
+| **Tracing** | An OpenTelemetry trace per job run, with its ID in every log line |
+| **Settings** | Separate dev, staging and prod files, validated at start-up, with secrets refused in files |
+| **Logs** | JSON or readable text, with secrets masked |
+| **Container image** | Multi-stage, runs as a non-root user, has a health check, and is stopped by Trivy if a critical vulnerability has a fix |
+| **CI** | Azure DevOps and GitHub pipelines: lint, test, build, scan, with publishing to a feed on Azure |
+| **Dependencies** | A lockfile, and a monthly update pull request that is tested first |
+
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph CREATE["1 · Create"]
+        direction LR
+        new["<b>pykit new</b><br>empty folder"] --> files["Service from templates<br>+ kit wheel"]
+        adopt["<b>pykit adopt</b><br>existing project"] --> files
+        files --> provision["<b>pykit provision</b><br>locked packages,<br>read-only token"]
+    end
+    subgraph RUN["2 · Run"]
+        direction LR
+        config["Settings<br>dev · staging · prod"] --> service["<b>Service</b><br>logs · /healthz"]
+        jobs["Your jobs"] --> service
+        service --> scheduler["<b>Scheduler</b><br>cron · retries"]
+        scheduler -- "a trace per run" --> otel["OpenTelemetry<br>collector"]
+        scheduler -- "failed / recovered" --> hook["Alert webhook"]
+    end
+    subgraph SHIP["3 · Ship"]
+        direction LR
+        release["<b>pykit release</b><br>version · changelog · tag"] --> check["Lint<br>and test"] --> build["Build<br>wheel"] --> scan["Build and<br>scan image"]
+        scan -- "version tag" --> feed[("Package feed")]
+        scan -- "critical<br>vulnerability" --> stop["Release<br>blocked"]
+    end
+    CREATE --> RUN --> SHIP
+    classDef cmd fill:#4338ca,stroke:#4338ca,color:#fff
+    classDef core fill:#0f766e,stroke:#0f766e,color:#fff
+    classDef bad fill:#b91c1c,stroke:#b91c1c,color:#fff
+    class new,adopt,provision,release cmd
+    class service,scheduler core
+    class stop bad
+```
+
+`pykit pipeline` runs the whole Ship stage on your computer.
+
+**What happens when a job runs**
+
+```mermaid
+sequenceDiagram
+    participant S as Scheduler
+    participant J as Your job
+    participant T as Traces and logs
+    participant A as Webhook
+    S->>T: start trace
+    S->>J: run
+    J--xS: error
+    S->>T: log the retry
+    S->>J: run again after a random wait
+    alt works
+        S->>T: finished
+        S->>A: "recovered", if the last run had failed
+    else still failing after all tries
+        S->>T: error with full details
+        S->>A: "failed", once, with the trace ID
+    end
+```
+
+**Design choices**
+
+- **The kit travels with the service.** Its wheel is copied into `vendor/`, so every service builds anywhere with no private registry.
+- **Azure DevOps on your laptop.** `pykit pipeline` runs `azure-pipelines.yml` step by step against a built-in feed that follows Azure Artifacts: same addresses, token sign-in, and versions that cannot be replaced.
+- **Least privilege by default.** Developers can only read from the feed. Each pipeline run gets its own publishing token, removed when the run ends.
+- **Same environment every time.** `pykit provision` installs only from the lockfile and prints a fingerprint, so two setups can be compared at a glance.
+
+## Commands
 
 | Command | Does |
 |---|---|
-| `pykit new NAME` | Creates a service |
-| `pykit adopt PATH --run "python report.py"` | Runs an existing project as a scheduled service |
-| `pykit provision` | Sets up the environment from the lockfile, with read-only feed access |
+| `pykit new NAME` | Creates a service with tests, CI and a container image |
+| `pykit adopt PATH --run "python report.py"` | Turns an existing project into a scheduled service |
+| `pykit provision` | Sets up the environment from the lockfile |
 | `pykit pipeline` | Runs `azure-pipelines.yml` on this computer |
-| `pykit release` | Picks the next version, writes the changelog and tags it |
+| `pykit release` | Picks the next version from the commits, writes the changelog and tags it |
 | `pykit feed` | Serves the local package feed |
 
-The [guide](docs/GUIDE.md) covers settings, jobs, releases and moving to a real Azure project.
+## Project layout
 
-## How it works
-
-```mermaid
-flowchart LR
-    A[pykit new] --> B[Service] --> C[Lint and test] --> D[Build wheel] --> E[Build and<br>scan image]
-    E -- version tag --> F[(Package feed)]
-    E -- critical<br>vulnerability --> X[Stop]
+```text
+src/platform_kit/            the library that services import
+├── service.py               ties everything together, serves /healthz
+├── jobs.py                  scheduler and cron
+├── config.py                settings per environment
+├── retry.py · logs.py · telemetry.py · alerts.py
+└── tooling/                 the pykit command
+    ├── scaffold.py          new and adopt
+    ├── pipeline.py · feed.py · provision.py · release.py
+    └── templates/           files of a new service
 ```
 
-- **Library.** Services import `platform_kit`. The command line is in the same package but needs one extra dependency, which services do not install.
-- **Settings.** One file per environment, checked at start-up. Production refuses debug output, plain HTTP, a missing alert address, unknown names, and secrets written in files.
-- **The kit travels with the service.** `pykit new` copies the kit's wheel into `vendor/`, so a service builds anywhere without access to a private feed.
-- **Feed.** Published versions cannot be replaced. Developers can read, and only the pipeline can publish, with a token that stops working when the run ends.
-- **Same environment every time.** `pykit provision` prints a fingerprint of the Python version, packages and settings. Two fresh copies on the same system give the same one.
+## Tests
 
-## Checks
+```bash
+uv run pytest                 # 5 system tests
+scripts/check_image.sh        # builds, runs and scans a real image, needs Docker
+```
 
-`uv run pytest` runs 7 system tests with real processes, a real feed over HTTP and a real webhook. For example, one releases a service, publishes it through the pipeline, installs it from the feed, and uses that installed copy to create another service.
-
-`scripts/check_image.sh` needs Docker, and runs on every push. It builds the image of a new service, compares its size with a plain single-stage build, starts it, and scans it with Trivy. It also scans an old image with known critical vulnerabilities, to prove the gate stops it.
-
-## Limits
-
-- `pykit pipeline` supports only the pipeline features the kit uses, and stops at anything else.
-- The scan ignores vulnerabilities that have no fix yet.
-- Jobs run inside one process. Two copies of a service would both run them.
-- Moving a service to a newer kit is manual: replace the wheel in `vendor/`, update its name in `pyproject.toml` and run `uv lock`.
+Each test runs a whole flow with real processes, HTTP and packages. One goes from commits to a release, through the pipeline into the feed, installs the result, and uses that installed copy to create another service.
