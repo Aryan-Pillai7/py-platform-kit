@@ -1,0 +1,14 @@
+# Runs the whole service in memory: settings, jobs and health.
+
+from platform_kit import load
+
+from {{package}}.main import build
+from {{package}}.settings import Settings
+
+
+def test_jobs_run_and_health_is_ok():
+    service = build(load(Settings, env="dev"))
+    assert service.run_once()
+    health = service.health()
+    assert health["status"] == "ok"
+    assert health["jobs"]["greet"]["runs"] == 1

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "{{name}}"
+version = "0.1.0"
+description = "{{name}} service"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["py-platform-kit"]
+
+[project.scripts]
+{{name}} = "{{package}}.main:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.12"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/{{package}}"]
+
+# The kit comes from the wheel in vendor/, so the service builds without access to a private feed.
+[tool.uv.sources]
+py-platform-kit = { path = "vendor/{{wheel}}" }
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101"]

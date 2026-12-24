@@ -1,0 +1,27 @@
+# The service and its scheduled jobs. Each job gets retries, a trace and a failure alert.
+
+import sys
+
+from platform_kit import Service, SettingsError, get_logger, load
+
+from .settings import Settings
+
+log = get_logger(__name__)
+
+
+def build(settings: Settings) -> Service:
+    service = Service(settings)
+
+    @service.job(every=60)
+    def greet():
+        log.info("Greeting", extra={"greeting": settings.greeting})
+
+    return service
+
+
+def main():
+    try:
+        settings = load(Settings)
+    except SettingsError as error:
+        sys.exit(str(error))
+    sys.exit(build(settings).main())

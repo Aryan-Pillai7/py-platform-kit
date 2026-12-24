@@ -1,0 +1,19 @@
+# {{name}}
+
+Made with py-platform-kit.
+
+```bash
+uv sync                  # install exactly what uv.lock lists
+uv run {{name}}          # run, with health at http://127.0.0.1:8080/healthz
+uv run {{name}} --once   # run every job once
+uv run pytest
+```
+
+Jobs are in `src/{{package}}/main.py` and settings in `src/{{package}}/settings.py`. `APP_ENV` picks the file in `config/`: `dev` (default), `staging` or `prod`. Environment variables override the files.
+
+```bash
+docker build -t {{name}} .
+docker run -p 8080:8080 -e APP_ENV=dev {{name}}
+```
+
+The image uses `prod` unless told otherwise, and refuses to start without `APP_ALERT_WEBHOOK`.
