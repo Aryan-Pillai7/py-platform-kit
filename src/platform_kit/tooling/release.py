@@ -56,8 +56,11 @@ def _next(current, changes):
 # Writes the changelog and version, commits them and adds the tag. Pushing is left to the user.
 def release(project="."):
     project = Path(project).resolve()
-    if run("git", "status", "--porcelain", cwd=project):
-        raise ToolError("There are uncommitted changes")
+    # Compares content, because git status also lists files that differ only in line endings on Windows.
+    changes = run("git", "diff", "HEAD", "--numstat", cwd=project)
+    changes += run("git", "ls-files", "--others", "--exclude-standard", cwd=project)
+    if changes:
+        raise ToolError(f"There are uncommitted changes:\n{changes}")
     current, version, notes = plan(project)
     if not version:
         raise ToolError(f"Nothing to release since v{current}")

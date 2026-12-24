@@ -113,7 +113,7 @@ def test_new_service_works_and_separates_environments(service):
         with pytest.raises(SettingsError, match="app_prot"):
             load(ServiceSettings, "prod", config.parent)
     finally:
-        config.write_text(original, encoding="utf-8")
+        config.write_text(original, encoding="utf-8", newline="\n")
 
 
 # A running service: health over HTTP, retries, one failure alert, one recovery alert, and traces that match.
@@ -196,6 +196,11 @@ def test_provisioning_is_repeatable_and_gives_least_access(service, tmp_path, ca
 # Commits -> version and changelog -> pipeline -> feed -> install -> the installed kit creates a service.
 def test_release_goes_through_the_pipeline_to_the_feed_and_installs(service, tmp_path, capsys):
     pipeline = ["pipeline", str(service / "azure-pipelines.yml"), "--skip", "Image", "--ref"]
+    settings = service / "config" / "dev.env"
+    unix = settings.read_bytes()
+    settings.write_bytes(unix + b"APP_PORT=9\n")
+    assert pykit(["release", str(service)]) == 1  # uncommitted work is refused
+    settings.write_bytes(unix.replace(b"\n", b"\r\n"))  # Windows line endings alone are not a change
     assert pykit(["release", str(service)]) == 0  # the first release keeps 0.1.0
     commit(service, "fix: round prices")
     commit(service, "feat(api)!: rename the price field")
