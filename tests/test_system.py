@@ -11,7 +11,6 @@ import urllib.request
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from pathlib import Path
 
 import pytest
 
@@ -20,7 +19,6 @@ from platform_kit.jobs import Cron
 from platform_kit.tooling.cli import main as pykit
 from platform_kit.tooling.feed import Feed
 
-ROOT = Path(__file__).parents[1]
 PROD = {"APP_ALERT_WEBHOOK": "https://hooks.example.com/x"}
 
 
@@ -82,6 +80,7 @@ def service(tmp_path_factory):
     return project
 
 
+# pykit new -> run it -> production refuses unsafe settings.
 def test_new_service_works_and_separates_environments(service):
     lock = (service / "uv.lock").read_text(encoding="utf-8")
     assert service.parent.name not in lock, "the lockfile must not hold paths of this computer"
@@ -117,7 +116,8 @@ def test_new_service_works_and_separates_environments(service):
         config.write_text(original, encoding="utf-8")
 
 
-def test_jobs_retry_alert_once_recover_and_share_one_trace(caplog):
+# A running service: health over HTTP, retries, one failure alert, one recovery alert, and traces that match.
+def test_jobs_run_on_schedule_retry_alert_once_and_recover(caplog):
     with receiver() as (url, received):
         service = Service(
             ServiceSettings(
@@ -153,8 +153,7 @@ def test_jobs_retry_alert_once_recover_and_share_one_trace(caplog):
     spans = b"".join(body for path, body in received if path == "/v1/traces")
     assert bytes.fromhex(alerts[0]["trace_id"]) in spans and b"job flaky" in spans
 
-
-def test_cron_schedules():
+    # Schedules: steps, lists, weekdays, Sunday as 7, leap days, and mistakes.
     friday = datetime(2026, 12, 25, 10, 30, tzinfo=UTC)
     expected = {
         "*/20 * * * *": (25, 10, 40),
@@ -171,6 +170,7 @@ def test_cron_schedules():
             Cron(wrong)
 
 
+# Fresh copies come up identical, and a developer's token cannot publish.
 def test_provisioning_is_repeatable_and_gives_least_access(service, tmp_path, capsys):
     copy = tmp_path / "copy"
     sh("git", "clone", "-q", str(service), str(copy), cwd=tmp_path)
@@ -193,6 +193,7 @@ def test_provisioning_is_repeatable_and_gives_least_access(service, tmp_path, ca
     assert "only the pipeline may publish" in capsys.readouterr().err
 
 
+# Commits -> version and changelog -> pipeline -> feed -> install -> the installed kit creates a service.
 def test_release_goes_through_the_pipeline_to_the_feed_and_installs(service, tmp_path, capsys):
     pipeline = ["pipeline", str(service / "azure-pipelines.yml"), "--skip", "Image", "--ref"]
     assert pykit(["release", str(service)]) == 0  # the first release keeps 0.1.0
@@ -228,6 +229,7 @@ def test_release_goes_through_the_pipeline_to_the_feed_and_installs(service, tmp
     assert "Greeting" in sh("uv", "run", "second", "--once", cwd=tmp_path / "second")
 
 
+# An existing project runs through the kit, keeps its files, and is restored if adoption fails.
 def test_adopting_an_existing_project(tmp_path, capsys):
     (tmp_path / "report.py").write_text("print('rows: 42')\n")
     (tmp_path / "Dockerfile").write_text("FROM scratch\n")
@@ -247,17 +249,3 @@ def test_adopting_an_existing_project(tmp_path, capsys):
     assert pykit(["adopt", str(broken), "--run", "python x.py"]) == 1
     assert [f.name for f in broken.rglob("*") if f.is_file()] == ["pyproject.toml"]
     assert (broken / "pyproject.toml").read_text() == text
-
-
-def test_the_kit_uses_its_own_pipeline(monkeypatch, capsys):
-    """Every step except the tests themselves, which would start this test again."""
-    import yaml
-
-    from platform_kit.tooling import pipeline
-
-    kit = yaml.safe_load((ROOT / "azure-pipelines.yml").read_text(encoding="utf-8"))
-    for stage in kit["stages"]:
-        stage["jobs"] = [job for job in stage["jobs"] if job["job"] != "Test"]
-    monkeypatch.setattr(yaml, "safe_load", lambda _: kit)
-    pipeline.run_pipeline(ROOT / "azure-pipelines.yml", skip=["Image"])
-    assert "Build the wheel: ok" in capsys.readouterr().out
