@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "py-platform-kit"
+version = "0.1.0"
+description = "Service templates, a shared runtime library and a command line for Python teams"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic-settings>=2.10",
+    "opentelemetry-sdk>=1.35",
+    "opentelemetry-exporter-otlp-proto-http>=1.35",
+]
+
+[project.optional-dependencies]
+cli = ["pyyaml>=6.0"]
+
+[project.scripts]
+pykit = "platform_kit.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pyyaml>=6.0", "ruff>=0.12"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/platform_kit"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "README.md", "CHANGELOG.md"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "RUF"]
+ignore = ["S101", "S603", "S607"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
