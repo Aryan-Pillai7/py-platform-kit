@@ -30,7 +30,7 @@ echo; echo "Runs as user $(docker inspect -f '{{.Config.User}}' sample), healthy
 
 scan() {
   docker save -o image.tar "$1"
-  docker run --rm -v "$PWD/image.tar:/image.tar:ro" -v "$work/cache:/root/.cache" "$trivy" image \
+  docker run --rm -v "$PWD/image.tar:/image.tar:ro" -v trivy-cache:/root/.cache "$trivy" image \
     --quiet --input /image.tar --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 9
 }
 scan sample
